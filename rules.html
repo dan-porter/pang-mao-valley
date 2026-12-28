@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Pang Mao Valley rules</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
+<style>
+/* Look: matches the campaign tracker's green terminal. Blue and red belong to the two sides, so resources use other colours. */
+:root{--bg:#010a04;--panel:#04150a;--line:#17562f;--ink:#a9ffc1;--mute:#5fd488;--g:#4dff7c;--m:#ffd45e;--a:#4dff7c;--r:#f3c9ff;--guess:#ffb35c;--display:VT323,"Courier New",monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:138px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Share Tech Mono","Courier New",monospace;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1;text-wrap:balance}
+h1{font-size:clamp(2.6rem,9vw,4.5rem);text-shadow:0 0 8px rgba(77,255,124,.5)}
+h2{font-size:2.4rem;color:var(--g);border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{font-size:1.6rem;color:#dfffe8}
+p,ul,ol{margin:0}ul,ol{padding-left:1.4em}li+li{margin-top:6px}
+b{color:#e9fff0;font-weight:400}
+a{color:var(--g)}
+button,input,select{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+[hidden]{display:none!important}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:14px}
+header p,.n{color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line)}
+.bar>div{max-width:1240px;margin:0 auto;padding:10px 16px 8px;display:grid;gap:8px}
+.find{display:flex;gap:8px}
+.find input{flex:1;min-height:46px;background:#020f06;border:1px solid var(--g);padding:8px 12px;font-size:17px;border-radius:0;appearance:none}
+.find input::placeholder{color:var(--mute);opacity:1}
+.find input::-webkit-search-cancel-button{display:none}
+.scroll{overflow-x:auto;display:flex;gap:4px;scrollbar-width:none}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);font:400 1.25rem/1 var(--display);padding:12px;min-height:44px}
+.scroll a:hover{background:#0a2d16}
+.b{min-height:44px;padding:6px 14px;background:none;border:1px solid var(--line);cursor:pointer;font:400 1.25rem/1.1 var(--display);border-radius:0}
+.b[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#021208}
+.b.gs{border-color:var(--guess);color:var(--guess)}.b.gs[aria-pressed=true]{background:var(--guess);color:#1d0f00}
+main{padding-top:20px;padding-bottom:40px;display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
+section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.e{display:grid;gap:8px;align-content:start;background:var(--panel);border:1px solid var(--line);padding:14px;grid-template-columns:minmax(0,1fr)}
+.e.guess{border:1px dashed var(--guess)}
+.tag{justify-self:start;color:#1d0f00;background:var(--guess);padding:1px 8px;font-size:.9rem}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cost{font:400 1.5rem/1 var(--display);white-space:nowrap}
+.m{color:var(--m)}.a{color:var(--a)}.r{color:var(--r)}
+.pay{border-top:1px solid var(--line);padding-top:8px}
+table{width:100%;border-collapse:collapse}
+th{font-weight:400;color:var(--mute);text-align:left}
+td,th{padding:7px 8px 7px 0;vertical-align:top}td{border-top:1px solid var(--line)}
+td:last-child:not(:first-child),th:last-child{padding-right:0}
+.map{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.map{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}}
+.mapbox{position:relative;border:1px solid var(--line);box-shadow:inset 0 0 60px rgba(77,255,124,.1)}
+.mapbox::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+svg{display:block;width:100%;height:auto}
+.z{cursor:pointer;outline:none}
+.z path{fill:#062a12;stroke:var(--g);stroke-width:4;stroke-linejoin:round}
+.z:hover path,.z:focus-visible path{fill:#0c4520}
+.z[aria-pressed=true] path{fill:#12632f;stroke:#eafff0;stroke-width:7}
+.z text{font:78px var(--display);text-anchor:middle;dominant-baseline:central;fill:#eafff0;paint-order:stroke;stroke:#010a04;stroke-width:10px;pointer-events:none}
+.filt{display:flex;flex-wrap:wrap;gap:6px}
+#none{padding:24px 0}
+::highlight(hit){background:#ffe45c;color:#120f00}
+footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute);display:grid;gap:8px}
+@media(max-width:600px){table{font-size:15px}main{gap:32px}}
+</style>
+</head>
+<body>
+<header>
+ <p><a href="./">Back to the campaign map</a></p>
+ <h1>The Pang Mao Valley</h1>
+ <p>Campaign rules for the Phat Cats. Untested until practice games.</p>
+</header>
+<div class="bar"><div>
+ <div class="find"><input id="q" type="search" placeholder="Search the rules" aria-label="Search the rules" autocomplete="off" enterkeyhint="search"><button class="b" id="clr" hidden>Clear</button><button class="b gs" id="gs" aria-pressed="false">Guesses</button></div>
+ <nav class="scroll" id="nav" aria-label="Sections"></nav>
+ <p class="n" id="cnt" role="status" hidden></p>
+</div></div>
+<main>
+<p id="none" hidden>No rules match. Try a shorter word, such as “repair” or “zone”. For core rules, use your Adeptus Titanicus rulebook.</p>
+
+<section id="game" data-nav="Playing a game"><h2>Playing a game</h2><div class="grid">
+ <div class="e" data-k="setup start sequence order"><h3>Before the battle</h3><ol>
+  <li>Settle your opponent and the <a href="#zones">zone</a>.</li>
+  <li>Draw four <a href="#missions">missions</a> and secretly keep two.</li>
+  <li>Secretly choose your <a href="#forces">force</a> and <a href="#support">battle support</a>, and pay for them.</li>
+  <li>Reveal forces together, then show any mission marked Open.</li></ol></div>
+ <div class="e" data-k="end finish sequence order"><h3>After the battle</h3><ol>
+  <li>Score your missions. Your opponent gains half of anything you missed.</li>
+  <li>Gain the zone’s bonus, win or lose.</li>
+  <li>Record each Titan’s state and roll for <a href="#repairs">salvage</a>.</li>
+  <li>Secretly buy <a href="#secure">zone control</a>, then reveal together.</li>
+  <li><a href="./#report">Report the game</a> and send it to your organiser.</li></ol></div>
+ <div class="e" data-k="table size board length"><h3>The battlefield</h3><p>Every mission assumes a 4' x 4' battlefield, opposite edges, deployment within 12" of your own edge, and five rounds.</p></div>
+ <div class="e" data-k="stats points currency"><h3>The three resources</h3><p><b class="m">Materiel</b> repairs and builds Titans, and pays for bigger forces.</p><p><b class="a">Auxilia</b> holds zones and buys battle support.</p><p><b class="r">Renown</b> develops your Princeps and buys favours.</p></div>
+ <div class="e guess" data-k="matchmaking pairing location where"><span class="tag">Guess</span><h3>Choosing a zone</h3><p>Players arrange their own games and agree a zone between them. If you can’t agree, roll off and the winner chooses. A <a href="#renown">favour from command</a> overrides this.</p></div>
+</div></section>
+
+<section id="zones" data-nav="Zones and income"><h2>Zones and income</h2>
+ <div class="map"><div class="mapbox"><svg id="map" viewBox="215 0 1492 1060" role="group" aria-label="Valley map. Choose a zone to see its bonus.">
+<g class="z" data-z="northwest-approaches"><path d="M979,20L979,276L956,319L894,300L850,303L823,309L804,305L770,300L727,317L698,303L682,308L671,315L642,316L633,297L609,281L580,257L553,262L537,295L508,293L484,296L464,291L441,296L414,291L401,293L390,272L351,277L325,292L298,296L271,294L233,315L325,71L586,88L784,30L979,20Z"/></g>
+<g class="z" data-z="northeast-approaches"><path d="M1628,55L1638,162L1688,302L1690,560L1651,522L1584,520L1564,524L1542,499L1562,505L1563,490L1527,461L1465,457L1447,467L1444,457L1402,436L1378,455L1364,448L1339,487L1330,485L1322,470L1324,451L1303,435L1315,395L1289,396L1281,364L1239,333L1219,338L1208,356L1169,319L1085,309L964,328L989,279L989,20L1171,39L1502,61L1628,55Z"/></g>
+<g class="z" data-z="caldera-south"><path d="M1690,714L1689,995L1673,979L1673,965L1654,954L1646,931L1634,952L1608,960L1579,968L1571,985L1562,996L1532,992L1524,971L1510,982L1484,992L1465,980L1438,968L1416,943L1400,919L1377,905L1360,904L1334,908L1311,921L1294,923L1278,904L1258,880L1252,854L1246,838L1237,844L1216,850L1212,842L1215,831L1219,822L1206,818L1202,803L1219,786L1214,768L1197,745L1209,734L1640,733L1685,727L1690,714Z"/></g>
+<g class="z" data-z="southern-approaches"><path d="M1001,582L1025,583L980,594L967,612L967,619L986,631L985,674L1056,684L1085,709L1126,722L1162,714L1174,719L1189,740L1186,747L1206,774L1210,782L1197,795L1192,800L1198,821L1210,826L1206,837L1205,846L1212,859L1241,852L1250,882L1293,934L1315,930L1338,916L1361,912L1376,914L1395,927L1412,951L1435,975L1462,987L1485,999L1515,990L1523,984L1528,1000L1570,1005L1587,978L1643,958L1664,970L1665,983L1689,1005L1689,1040L971,1041L753,955L550,584L647,583L647,532L798,557L845,575L859,567L883,571L918,581L949,582L1001,582Z"/></g>
+<g class="z" data-z="caldera-centre"><path d="M1630,686L1690,700L1680,719L1640,725L1206,725L1194,735L1179,713L1164,705L1127,714L1091,703L1058,675L994,666L996,628L980,617L994,596L1030,590L1055,585L1075,552L1144,550L1196,554L1245,565L1285,590L1299,606L1314,625L1343,621L1383,625L1422,625L1450,613L1461,595L1494,601L1510,633L1508,669L1541,673L1590,669L1630,686Z"/></g>
+<g class="z" data-z="caldera-north"><path d="M1093,439L1070,449L1094,473L1113,463L1120,465L1122,499L1136,512L1106,539L1071,542L1051,574L966,573L920,572L883,562L857,558L846,565L798,547L648,520L647,473L822,459L855,486L920,469L967,483L1014,484L1030,442L1093,439Z"/></g>
+<g class="z" data-z="ironscar-west"><path d="M1073,320L1058,337L1028,335L1010,340L1096,378L1103,431L1026,431L1007,475L970,473L924,461L858,476L824,452L647,465L647,433L626,377L594,359L542,362L507,361L474,374L443,379L423,366L401,351L379,361L361,394L330,412L310,430L282,434L262,427L248,418L233,412L233,324L273,304L297,304L328,300L356,285L385,281L397,302L412,299L440,305L464,300L480,305L511,303L543,304L558,270L579,266L601,284L628,302L636,322L673,322L684,315L696,312L726,326L753,316L770,308L801,312L821,317L850,312L894,308L938,322L961,338L1073,320Z"/></g>
+<g class="z" data-z="ancient-ruins"><path d="M636,442L636,575L533,576L529,568L534,550L514,539L487,531L451,538L437,535L384,541L371,538L344,536L310,525L291,534L269,531L233,542L233,421L257,434L284,445L314,439L369,402L385,369L399,363L441,389L476,383L510,370L544,369L593,367L619,384L636,442Z"/></g>
+<g class="z" data-z="ironscar-east"><path d="M1649,533L1690,575L1690,691L1633,677L1603,662L1587,660L1542,664L1517,662L1519,629L1501,594L1471,586L1456,587L1440,607L1419,617L1383,617L1343,611L1318,614L1294,584L1252,556L1235,550L1201,545L1175,541L1149,539L1116,540L1148,512L1130,497L1128,459L1115,454L1095,463L1083,452L1109,440L1114,430L1106,374L1039,345L1064,344L1084,322L1117,324L1165,329L1193,352L1210,370L1224,347L1240,344L1254,354L1270,369L1278,398L1283,406L1305,404L1292,440L1313,453L1312,474L1321,490L1335,498L1347,495L1368,460L1378,466L1402,448L1438,464L1442,480L1467,467L1499,470L1526,470L1555,494L1538,487L1510,488L1508,496L1534,503L1559,537L1585,531L1649,533Z"/></g>
+</svg></div>
+ <div class="e" id="zinfo" aria-live="polite"></div></div>
+ <p class="n" id="key">Tap a zone. <span class="m">M</span> is Materiel, <span class="a">A</span> is Auxilia, <span class="r">R</span> is Renown.</p>
+ <div class="grid">
+ <div class="e" data-k="fighting location reward"><h3>Zone bonuses</h3><p>Each player who fights in a zone gains its bonus, win or lose.</p><table><tr><th>Zone</th><th>Bonus</th></tr>
+  <tr><td>Ironscar East, Ironscar West</td><td class="m">1 Materiel</td></tr>
+  <tr><td>Northwest, Northeast and Southern Approaches</td><td class="a">1 Auxilia</td></tr>
+  <tr><td>Ancient Ruins</td><td class="r">1 Renown</td></tr>
+  <tr><td>Caldera North, Caldera South</td><td>1 Materiel or 1 Auxilia, your choice</td></tr>
+  <tr><td>Pang Mao Caldera</td><td>1 Renown, plus 1 Materiel or 1 Auxilia</td></tr></table></div>
+ <div class="e" data-k="wages supply per turn"><h3>Basic income</h3><p>Every player receives <b>3 Materiel and 1 Auxilia</b> at the start of each campaign turn, whether or not they play. Missions and zones add to that.</p></div>
+ </div></section>
+
+<section id="missions" data-nav="Missions"><h2>Missions</h2><div class="grid">
+ <div class="e" data-k="deck cards hand secret"><h3>How missions work</h3><p>Both players can succeed.</p><ol>
+  <li><b>Draw:</b> once you know your opponent and zone, draw four cards from the mission deck.</li>
+  <li><b>Choose:</b> keep two, build your force around them, and keep both secret. Players manage their own cards on an honour system.</li>
+  <li><b>Reveal:</b> show forces together at the table, then any mission marked Open. Hidden missions stay secret until they score or the battle ends.</li>
+  <li><b>Score:</b> collect the reward for each mission, in full or in part.</li></ol></div>
+ <div class="e" data-k="fail failure half points"><h3>Jeopardy</h3><p>Your opponent gains half of any reward you failed to claim, rounded down, in the same resource.</p>
+  <table><tr><th>Difficulty</th><th>Full reward</th><th>Opponent gains if you score nothing</th></tr><tr><td>Standard</td><td>2</td><td>1</td></tr><tr><td>Hard</td><td>3</td><td>1</td></tr><tr><td>Heroic</td><td>4</td><td>2</td></tr></table>
+  <p class="n">Example: only one of your three convoy vehicles escapes. You gain 1 Materiel. Two went unclaimed, so your opponent gains 1.</p></div>
+ </div>
+ <h3 class="sub">Mission terms</h3><div class="grid">
+ <div class="e"><h3>Your half</h3><p>The half of the battlefield nearest your edge.</p></div>
+ <div class="e" data-k="objective token"><h3>Marker</h3><p>Placed after terrain and before deployment, at least 6" from other mission markers and structures. If both players’ missions need markers, the player with the smaller force places theirs first.</p></div>
+ <div class="e" data-k="objective"><h3>Interact</h3><p>One of your Titans ends its Movement phase activation within 1" of a marker. It can’t attack at all that round, so Full Stride orders (rulebook p42) suit it well.</p></div>
+ <div class="e" data-k="pick up objective"><h3>Carry</h3><p>Interact to pick up the marker, which then moves with the Titan. If the Titan is destroyed, leave the marker where it stood.</p></div>
+ <div class="e" data-k="hold objective"><h3>Control</h3><p>You have a unit within 3" of the marker and your opponent doesn’t.</p></div>
+ <div class="e"><h3>Crippled</h3><p>Structurally Compromised (rulebook p35).</p></div>
+ <div class="e" data-k="building"><h3>Structure or vehicle</h3><p>Attacked and crushed like a Battlefield Asset (rulebook p65).</p></div>
+ <div class="e"><h3>Reinforced</h3><p>Ignores the first result that would destroy it.</p></div>
+ </div>
+ <h3 class="sub">The 18 missions</h3><div class="filt" id="filt" role="group" aria-label="Filter missions by reward"></div>
+ <div class="grid" id="cards"></div>
+</section>
+
+<section id="forces" data-nav="Rosters and forces"><h2>Rosters and forces</h2><div class="grid">
+ <div class="e" data-k="army list joining begin"><h3>Starting roster</h3><p>Each player starts the campaign with a roster of up to <b>1,500 points</b> of Titans, including their weapons. Every force you field is drawn from this roster.</p></div>
+ <div class="e" data-k="army limit"><h3>Force size</h3><p>A basic force is free. Anything larger costs Materiel, paid before the battle and not refunded.</p><table><tr><th>Force limit</th><th>Cost</th></tr><tr><td>Up to 750 points</td><td>Free</td></tr><tr><td>Up to 1,000 points</td><td class="m">1 Materiel</td></tr><tr><td>Up to 1,250 points</td><td class="m">2 Materiel</td></tr><tr><td>Up to 1,500 points</td><td class="m">3 Materiel</td></tr></table><p>Each further 250 points costs 1 more Materiel.</p><p>Players don’t have to match each other’s force size, and each chooses theirs in secret.</p></div>
+ <div class="e" data-k="formation leader"><h3>Maniples</h3><p>Forces don’t need to include a maniple. If yours does, it gains the maniple’s usual rules.</p><p>If it doesn’t, name one Titan as your <b>Princeps Seniores’</b> Titan for missions that mention one.</p></div>
+ <div class="e" data-k="weapons swap change arming"><h3>Loadouts</h3><p>Weapons are fixed on your roster. Swapping one costs <b class="m">1 Materiel</b>.</p></div>
+ <div class="e guess" data-k="allegiance side loyalist traitor swap change"><span class="tag">Guess</span><h3>Your faction</h3><p>You choose Loyalist or Traitor when you join, and keep that side for the whole campaign.</p></div>
+ <div class="e guess" data-k="new player begin start late"><span class="tag">Guess</span><h3>Joining late</h3><p>A new player can join in any campaign turn, with the usual 1,500-point roster and one turn’s basic income. They get nothing for turns they missed.</p></div>
+</div></section>
+
+<section id="support" data-nav="Battle support"><h2>Battle support</h2><div class="grid">
+ <div class="e" data-k="stratagem stratagems"><h3>Buying support</h3><ul><li>Spend up to <b class="a">2 Auxilia</b> on support for each battle.</li><li>Choose it in secret along with your force, and reveal each option when you use or place it.</li><li>Auxilia is spent even if the support goes unused.</li><li>You can’t take the same option twice in a battle.</li></ul></div>
+ <div class="e" data-k="special rules legio"><h3>Stratagems and Titan Legions</h3><p>The rulebook’s Stratagems aren’t used. If a player uses special rules for a Titan Legion (rulebook p89), their opponent gets 1 Auxilia of free support instead of the usual bonus Stratagem points.</p></div>
+ </div><div class="grid" id="sup"></div></section>
+
+<section id="secure" data-nav="Zone control"><h2>Zone control</h2><div class="grid">
+ <div class="e" data-k="capture territory tug of war influence hold"><h3>Securing a zone</h3><p>Each zone is a tug of war from Loyalist 10, through 0, to Traitor 10. Only spending resources moves it.</p><ul>
+  <li>After a battle, each player who fought may spend resources on that zone only.</li>
+  <li>Buy up to <b>three points</b> per battle. A point costs <b class="a">1 Auxilia</b> or <b class="m">2 Materiel</b>. Renown can’t be used.</li>
+  <li>Each point moves the zone one step towards your faction.</li>
+  <li>Both players choose in secret and reveal together, so equal spending cancels out.</li></ul></div>
+</div></section>
+
+<section id="repairs" data-nav="Repairs"><h2>Repairs</h2><div class="grid">
+ <div class="e" data-k="damage fix heal state destroyed replace"><h3>Titan states and costs</h3><p>After each battle, every Titan you fielded is in one of five states.</p><table><tr><th>State</th><th>Cost to restore</th></tr>
+  <tr><td><b>Sound</b><br>No critical damage or disabled weapons</td><td>Free</td></tr>
+  <tr><td><b>Damaged</b><br>Any critical damage or disabled weapon</td><td class="m">2 Materiel</td></tr>
+  <tr><td><b>Crippled</b><br>Structurally Compromised (rulebook p35)</td><td class="m">3 Materiel</td></tr>
+  <tr><td><b>Wrecked</b><br>Destroyed but recovered</td><td class="m">Scale 6 or less: 4 Materiel<br>Scale 7-9: 5 Materiel<br>Scale 10+: 6 Materiel</td></tr>
+  <tr><td><b>Lost</b><br>Destroyed beyond recovery</td><td>As Wrecked, plus <span class="r">1 Renown</span> for a replacement</td></tr></table></div>
+ <div class="e" data-k="wreck destroyed dead killed catastrophic roll"><h3>Salvage</h3><p>When a Titan is destroyed, use its final Catastrophic Damage result (rulebook p36).</p><table><tr><th>Result</th><th>Titan is</th></tr><tr><td>1-7</td><td>Wrecked</td></tr><tr><td>8-9</td><td>Roll a D6. On a 4+ it is Wrecked, otherwise Lost</td></tr><tr><td>10+</td><td>Lost</td></tr></table></div>
+ <div class="e" data-k="unrepaired damage carry over"><h3>Fighting on</h3><p>Damaged and Crippled Titans can fight unrepaired, but start with the damage they carry.</p></div>
+ <div class="e" data-k="fix discount"><h3>Auxilia crews</h3><p>Once per campaign turn, <b class="a">1 Auxilia</b> can replace 1 Materiel on a repair.</p></div>
+ <div class="e" data-k="no titans left broke free wreck"><h3>Safety net</h3><p>If you can’t field two Titans, one Wrecked Titan returns free as Crippled.</p></div>
+</div></section>
+
+<section id="adding" data-nav="New Titans"><h2>New Titans</h2><div class="grid">
+ <div class="e" data-k="buy purchase grow reinforcements warhound reaver warlord price"><h3>Adding a Titan</h3><p>You can add <b>one new Titan per campaign turn</b>, and your roster can grow past 1,500 points. Choose its weapons when you buy it.</p><table><tr><th>New Titan</th><th>Materiel</th><th>Auxilia</th></tr><tr><td>Scale 6 or less</td><td class="m">4</td><td class="a">2</td></tr><tr><td>Scale 7-9</td><td class="m">6</td><td class="a">3</td></tr><tr><td>Scale 10+</td><td class="m">8</td><td class="a">4</td></tr></table></div>
+ <div class="e" data-k="pilot commander crew hire recruit"><h3>Its Princeps</h3><p>Every new Titan also needs a Princeps.</p><table><tr><th>Princeps</th><th>Renown</th></tr><tr><td><b>Newly promoted</b><br>No abilities</td><td class="r">1</td></tr><tr><td><b>Veteran</b><br>One ability of your choice, which counts as your ability purchase for the turn</td><td class="r">3</td></tr><tr><td><b>Survivor</b><br>A Princeps who outlived their Lost Titan, with any abilities they had</td><td>Free</td></tr></table></div>
+</div></section>
+
+<section id="renown" data-nav="Renown"><h2>Renown</h2><div class="grid">
+ <div class="e" data-k="skill upgrade experience pilot"><h3>Buying Princeps abilities</h3><p>Name a Princeps for each Titan. Their first ability costs <b class="r">2 Renown</b> and their second costs <b class="r">3</b>.</p><p>Each can have two at most, and you can buy only one ability per campaign turn.</p></div>
+ <div class="e" data-k="die death killed pilot"><h3>When a Titan is Lost</h3><p>Roll a D6. On a 4+ its Princeps survives and can take over another Titan.</p></div>
+ <div class="e" data-k="redraw mulligan"><h3>Favours from command</h3><table><tr><th>Favour</th><th>Renown</th></tr><tr><td>Discard your mission hand and draw four new cards</td><td class="r">1</td></tr><tr><td>Choose the zone for your battle. If both players pay, roll off</td><td class="r">1</td></tr><tr><td>Repair one Damaged or Crippled Titan for free</td><td class="r">2</td></tr></table></div>
+ </div><h3 class="sub">Princeps abilities</h3><div class="grid" id="abi"></div></section>
+
+<section id="turns" data-nav="Turns and winning"><h2>Turns and winning</h2><div class="grid">
+ <div class="e" data-k="round length how long weeks games"><h3>Campaign turns</h3><p>Each campaign turn lasts <b>three weeks</b>. Play as many games as you like in each one, against anyone.</p><ul><li>Resolve each game’s missions, zone spending and salvage rolls straight away.</li><li>Repair Titans and spend Renown at any time between games.</li><li>When a turn ends, the next one starts. Nobody waits for unplayed games.</li></ul></div>
+ <div class="e" data-k="win winner victory individual score"><h3>Legend of the Valley</h3><p>The player with the highest Renown score wins the individual title.</p><p>Each campaign turn, add the Renown you earned in your <b>single best game</b> to your score. You still keep and spend all the Renown you earn, and spending it never lowers your score.</p></div>
+ <div class="e guess" data-k="length finish long how many"><span class="tag">Guess</span><h3>When the campaign ends</h3><p>The campaign lasts six campaign turns, which is 18 weeks.</p></div>
+ <div class="e guess" data-k="win winner victory side loyalist traitor end territory"><span class="tag">Guess</span><h3>Which side wins</h3><p>After the last turn, a side holds each zone that stands at 3 or more in its favour. The side holding the most zones wins, and the Pang Mao Caldera counts as two.</p><p>If that’s level, the side holding the Caldera wins. If neither does, it’s a draw.</p></div>
+</div></section>
+</main>
+<footer><p>Page numbers refer to the Adeptus Titanicus rulebook. Use your own copy for the core rules.</p><p>Rules marked Guess fill gaps and need your organiser’s decision. Everything else comes from the club’s mission deck, as of 27 December 2026.</p><p><a href="./">Campaign tracker</a></p></footer>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RES={m:'Materiel',a:'Auxilia',r:'Renown'};
+// name, resource, difficulty, shown, what you do, reward
+const MISSIONS=[
+['Defend the Convoy','m','Hard','Open','Set up three vehicles in your deployment zone. At the end of each Movement phase, each moves up to 10" if within 6" of one of your Titans, or 4" if not. Get them off your opponent’s edge.','1 per vehicle that escapes'],
+['Salvage Rights','m','Standard','Open','Your opponent places three markers within 3" of the centreline. Interact with one to recover and remove it.','1 per marker, up to 2'],
+['Hold the Depot','m','Standard','Open','Place a reinforced structure in your half, at least 18" from your edge. Keep it standing until the battle ends.','2'],
+['Strip the Wreck','m','Hard','Hidden','Mark where any Titan is destroyed, on either side. Interact with that marker to strip the wreck.','1 for Scale 6 or less, 2 for Scale 7-9, 3 for Scale 10+, up to 3'],
+['Bring Them Home','m','Standard','Hidden','End the battle with none of your Titans destroyed and at least two of them in your opponent’s half.','2'],
+['Raid the Stores','m','Heroic','Open','Your opponent places one marker within 6" of their edge. Pick it up, then get the Titan carrying it within 1" of any other edge at the end of a round. That Titan may then leave safely.','4'],
+['Secure the Ground','a','Standard','Hidden','End the battle as the only player with units in at least two table quarters, including one in your opponent’s half.','2'],
+['Rally the Garrison','a','Hard','Open','Your opponent places three markers within 6" of the centreline, at least 12" apart. Control them at the end of the battle.','1 per marker'],
+['Silence the Relays','a','Hard','Open','Your opponent places three reinforced structures in their half, at least 6" from any edge and 12" apart. Destroy them.','1 per structure'],
+['Land the Infantry','a','Standard','Open','Secretly note which of your Titans carries the troops. From round two, it may interact with the centre of the battlefield to land them, leaving a marker. End the battle with no enemy units within 6" of it.','2'],
+['No Further','a','Standard','Open','End the battle with no enemy units in your half and at least one of your own units on the battlefield.','2'],
+['Break the Siege','a','Heroic','Hidden','End the battle with units worth at least half your starting total Scale within 12" of your opponent’s edge.','4'],
+['Headhunter','r','Varies','Hidden','Destroy your opponent’s largest Titan by Scale. If several tie, secretly note your target after deployment.','1 for Scale 6 or less, 2 for Scale 7-9, 3 for Scale 10+, plus 1 if its Princeps is the Princeps Seniores or has any ability'],
+['Honour Duel','r','Hard','Open','After deployment, name one of your Titans and an enemy Titan of equal or greater Scale. Your champion must destroy its rival and survive the battle.','3'],
+['First Blood','r','Standard','Hidden','Cripple or destroy an enemy Titan before any of yours is crippled or destroyed.','2'],
+['Plant the Standard','r','Hard','Hidden','By the end of round four, have a Titan finish its Movement phase activation in your opponent’s deployment zone and give up its attacks that round. That Titan must survive the battle.','3'],
+['Against the Odds','r','Heroic','Hidden','Field at least 250 points less than your opponent. Destroy at least one enemy Titan, and destroy more total Scale than you lose.','4'],
+['Lead from the Front','r','Standard','Hidden','End the battle with your Princeps Seniores’ Titan in your opponent’s half and not crippled.','2']];
+const SUPPORT=[
+['Artillery Battery',1,'Once per battle, in the Strategy phase, place the 3" Blast marker anywhere and scatter it D6". Each unit touched suffers one Strength 7 hit. Shield saves apply.'],
+['Smoke Screen',1,'Once per battle, in the Strategy phase, choose one of your units. Until the end of the round, attacks by it and against it have -1 to Hit.'],
+['Minefield',1,'Before deployment, place a marker outside both deployment zones. The first enemy Titan to move within 2" suffers D3 Strength 7 hits to its legs, bypassing void shields. Then remove the marker.'],
+['Field Repair Crew',1,'Once per battle, one of your Titans rolls two extra dice when making a Repair roll.'],
+['Forward Spotters',1,'Once per battle, one weapon ignores the Hit penalty for an obscured target. It still needs line of sight.'],
+['Gun Emplacement',2,'Place a structure in your half before deployment. In each Strategy phase, it fires at one enemy unit within 24" and line of sight: two dice, hitting on 4+, at Strength 5.'],
+['Shield Relay',2,'Place a structure in your half before deployment. Each time a friendly Titan within 3" is attacked, you may re-roll one failed Void Shield save.'],
+['Allied Infantry',2,'Deploy a marker with your force. It moves up to 6" in each Movement phase. It counts as a unit when working out who holds markers, quarters and areas, but can’t attack, interact or carry. Remove it if it is hit or an enemy Titan moves within 1".']];
+const ABILITIES=[
+['Swift to Serve','When this Titan interacts with a marker, it can still attack with one weapon that round.'],
+['Storm Runner','Once per battle, use boosted Speed without pushing the reactor.'],
+['Cool Under Fire','Once per battle, re-roll a Reactor dice.'],
+['Iron Discipline','Once per battle, re-roll a failed Command check.'],
+['Giant Slayer','Once per battle, add 1 to one weapon’s Armour rolls against a Titan of greater Scale.'],
+['Too Stubborn to Die','Once per campaign, treat this Titan as Wrecked instead of Lost.']];
+// zone id: name, bonus, map label, label position
+const ZONES={
+'northwest-approaches':['Northwest Approaches','1 Auxilia','A',640,190],'northeast-approaches':['Northeast Approaches','1 Auxilia','A',1440,230],
+'ironscar-west':['Ironscar West','1 Materiel','M',750,390],'ancient-ruins':['Ancient Ruins','1 Renown','R',450,460],
+'caldera-north':['Caldera North','1 Materiel or 1 Auxilia, your choice','M/A',800,515],'caldera-centre':['Pang Mao Caldera','1 Renown, plus 1 Materiel or 1 Auxilia','R + M/A',1200,645],
+'ironscar-east':['Ironscar East','1 Materiel','M',1430,540],'caldera-south':['Caldera South','1 Materiel or 1 Auxilia, your choice','M/A',1450,820],
+'southern-approaches':['Southern Approaches','1 Auxilia','A',900,820]};
+
+$('#cards').innerHTML=MISSIONS.map(([n,r,d,o,t,w])=>`<article class="e" data-r="${r}"><div class="top"><h3>${n}</h3><span class="cost ${r}">${RES[r]}</span></div><p class="n">${d}. ${o}.</p><p>${t}</p><p class="pay"><span class="${r}">Reward:</span> ${w}</p></article>`).join('');
+$('#sup').innerHTML=SUPPORT.map(([n,c,t])=>`<article class="e"><div class="top"><h3>${n}</h3><span class="cost a">${c} Auxilia</span></div><p>${t}</p></article>`).join('');
+$('#abi').innerHTML=ABILITIES.map(([n,t])=>`<article class="e"><h3>${n}</h3><p>${t}</p></article>`).join('');
+$('#nav').innerHTML=$$('section').map(s=>`<a href="#${s.id}">${s.dataset.nav}</a>`).join('');
+
+/* map */
+const NS='http://www.w3.org/2000/svg';
+const pickZone=id=>{const z=ZONES[id];$$('.z').forEach(g=>g.setAttribute('aria-pressed',g.dataset.z===id));$('#zinfo').innerHTML=`<h3>${z[0]}</h3><p>Fighting here earns each player:</p><p class="cost" style="white-space:normal">${z[1]}</p>`};
+$$('.z').forEach(g=>{const z=ZONES[g.dataset.z];g.setAttribute('aria-label',`${z[0]}: ${z[1]}`);g.setAttribute('role','button');g.setAttribute('tabindex',0);
+ const t=document.createElementNS(NS,'text');t.setAttribute('x',z[3]);t.setAttribute('y',z[4]);t.textContent=z[2];g.append(t);
+ g.addEventListener('click',()=>pickZone(g.dataset.z));
+ g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickZone(g.dataset.z)}})});
+pickZone('caldera-centre');
+
+/* search and filters */
+const q=$('#q'),entries=$$('.e').filter(e=>e.id!=='zinfo');
+const st={q:'',guess:false,res:''};
+const norm=s=>s.toLowerCase().replace(/[’']/g,'').replace(/(\d),(\d)/g,'$1$2');
+const words=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode.data);return a.join(' ')};
+const text=new Map(entries.map(e=>[e,norm(' '+words(e)+' '+(e.dataset.k||''))]));
+const titles=new Map(entries.map(e=>[e,norm(' '+e.querySelector('h3').textContent)]));
+const heads=new Map($$('section').map(s=>[s,norm(' '+s.querySelector('h2').textContent)]));
+const has=(t,w)=>t.split(w).slice(0,-1).some(p=>/[^a-z0-9]$/.test(p));
+const mark=words=>{ if(!self.Highlight||!CSS.highlights)return; CSS.highlights.delete('hit'); if(!words.length)return;
+ const rs=[]; entries.filter(e=>!e.hidden).forEach(e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.data.toLowerCase();
+  words.forEach(x=>{let i=-1;while((i=t.indexOf(x,i+1))>=0)if(!i||/[^a-z0-9]/.test(t[i-1])){const r=new Range();r.setStart(n,i);r.setEnd(n,i+x.length);rs.push(r)}})}});
+ CSS.highlights.set('hit',new Highlight(...rs))};
+const draw=()=>{
+ const words=norm(st.q).split(/\s+/).filter(Boolean),on=words.length>0||st.guess; let n=0;
+ entries.forEach(e=>{const t=text.get(e)+heads.get(e.closest('section'));
+  const ok=words.every(w=>has(t,w))&&(!st.guess||e.classList.contains('guess'))&&(on||!st.res||!e.dataset.r||e.dataset.r===st.res);
+  e.hidden=!ok;n+=ok;
+  /* rules named after the search come first */
+  e.style.order=words.length&&ok&&words.every(w=>has(titles.get(e),w))?-1:0});
+ $$('section').forEach(s=>{const own=entries.filter(e=>!e.hidden&&s.contains(e));s.hidden=!own.length;s.style.order=own.some(e=>e.style.order==='-1')?-1:0});
+ $$('.grid').forEach(g=>g.hidden=![...g.children].some(c=>!c.hidden));
+ $$('.sub').forEach(h=>{let g=h.nextElementSibling;while(!g.matches('.grid'))g=g.nextElementSibling;h.hidden=g.hidden});
+ $('.map').hidden=$('#key').hidden=$('#filt').hidden=on;
+ $('#none').hidden=n>0;$('#clr').hidden=!on;$('#gs').setAttribute('aria-pressed',st.guess);
+ $('#nav').hidden=on;$('#cnt').hidden=!on;
+ $('#cnt').textContent=`${n} ${n===1?'rule':'rules'} ${st.guess?(words.length?'marked as a guess and matching':'marked as a guess, for your organiser to decide'):n===1?'matches':'match'}`;
+ $$('#filt .b').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===st.res));
+ mark(words)};
+const toTop=()=>{const y=$('main').offsetTop-$('.bar').offsetHeight;if(scrollY>y)scrollTo(0,y)};
+const reset=()=>{st.q=q.value='';st.guess=false;draw()};
+$('#filt').innerHTML=[['','All 18'],...Object.entries(RES)].map(([k,v])=>`<button class="b" data-r="${k}">${v}</button>`).join('');
+$('#filt').addEventListener('click',e=>{const b=e.target.closest('.b');if(b){st.res=b.dataset.r;draw()}});
+q.addEventListener('input',()=>{st.q=q.value;draw();toTop()});
+q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur();if(e.key==='Escape')reset()});
+$('#clr').addEventListener('click',()=>{reset();toTop()});
+$('#gs').addEventListener('click',()=>{st.guess=!st.guess;draw();toTop()});
+/* a section link inside a search result leaves the search first */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&(st.q||st.guess)){reset()}});
+const hot=self.claude?.hot;hot?.snapshot(()=>({...st}));
+const start=d=>{Object.assign(st,{q:d?.q||'',guess:!!d?.guess,res:d?.res||''});q.value=st.q;draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
