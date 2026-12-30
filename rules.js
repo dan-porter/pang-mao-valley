@@ -65,7 +65,8 @@ function newCampaign(today) {
   z:Object.fromEntries(ZONES.map(z => [z[0],0])), players:[], log:[], used:[]};
 }
 const newTitan = (id, cls, name, prin) => ({id, cls, name, prin, abil:[], state:'ok', stub:false, surv:false});
-const newPlayer = (id, name, side) => ({id, name, side, res:{...INCOME}, score:0, best:0, abilTurn:false, crew:false, bought:false, titans:[]});
+/* Players have no faction. Older saves still carry a player's side, which nothing reads except reports sent before the change. */
+const newPlayer = (id, name) => ({id, name, res:{...INCOME}, score:0, best:0, abilTurn:false, crew:false, bought:false, titans:[]});
 const legend = p => p.score + p.best;
 const scale = t => CLASSES[t.cls].s;
 const wreckCost = t => scale(t) <= 6 ? 4 : scale(t) <= 9 ? 5 : 6;
@@ -153,14 +154,16 @@ function applyGame(D0, g) {
    t.state = end; t.surv = end === 'lost' && !!surv;
    if (end !== 'ok') notes[i].push(`${t.name} is ${STATES[end]}${extra}.` + (end === 'lost' && t.prin ? ` ${t.prin} ${t.surv ? 'survived' : 'was killed'}.` : ''));
   });
-  /* zone spending, after rewards are banked */
+  /* zone spending, after rewards are banked. Each player picks the side their points count for, game by game. */
+  const to = s.sd === undefined ? p.side : s.sd;
+  if (pts && !SIDE[to]) errors.push(`Choose Loyalist or Traitor for ${p.name}'s zone points.`);
   if (s.zp.some(n => n < 0) || pts > 3) errors.push(`${p.name} bought ${pts} zone points. The limit is 3.`);
   pay(ctx, p, 'a', s.zp[0], 'zone control'); pay(ctx, p, 'm', s.zp[1]*2, 'zone control');
-  if (pts) notes[i].push(`Zone control: ${pts} point${pts > 1 ? 's' : ''} for ${list({a:s.zp[0], m:s.zp[1]*2})}.`);
-  move += (p.side === 'L' ? -1 : 1) * pts;
+  if (pts && SIDE[to]) notes[i].push(`Zone control: ${pts} point${pts > 1 ? 's' : ''} to the ${SIDE[to]}s, for ${list({a:s.zp[0], m:s.zp[1]*2})}.`);
+  move += to === 'L' ? -pts : to === 'T' ? pts : 0;
  });
  D.z[zone.id] = clamp(before + move, -MAX_ZONE, MAX_ZONE);
- P.forEach((p, i) => lines.push({head:`${p.name} gains ${list(gain[i])}`, side:p.side, notes:notes[i]}));
+ P.forEach((p, i) => lines.push({head:`${p.name} gains ${list(gain[i])}`, notes:notes[i]}));
  const zt = before === D.z[zone.id] ? `${zone.name} stays at ${zoneText(before)}.` : `${zone.name} moves from ${zoneText(before)} to ${zoneText(D.z[zone.id])}.`;
  lines.push({head:zt, notes:[]});
  say(D, zone.id, `${P[0].name} fought ${P[1].name}. ${zt}`);
@@ -209,7 +212,7 @@ function applyOrders(D0, o) {
   else errors.push('Unknown order.');
  });
  if (!o.l.length) errors.push('There are no orders.');
- lines.push({head:`${p.name} ends with ${['m','a','r'].map(k => amount(p.res[k], k)).join(', ')}`, side:p.side, notes});
+ lines.push({head:`${p.name} ends with ${['m','a','r'].map(k => amount(p.res[k], k)).join(', ')}`, notes});
  if (done.length) say(D, '', `${p.name} ${done.join(', ')}.`);
  return finish(ctx, o.i);
 }
@@ -240,27 +243,51 @@ function applyJoin(D0, j) {
  const ctx = start(D0, j.i), {D, errors, lines} = ctx, name = String(j.n || '').trim().slice(0, 40);
  if (!name) errors.push('Enter a name.');
  if (D.players.some(p => p.name.toLowerCase() === name.toLowerCase())) errors.push(`${name} is already in the campaign.`);
- if (!SIDE[j.s]) errors.push('Choose a faction.');
  if (!j.t.length) errors.push('Add at least one Titan.');
  if (!(j.pts > 0)) errors.push('Enter the total points for the roster.');
  else if (j.pts > START_POINTS) errors.push(`The roster is ${j.pts} points. The starting limit is ${START_POINTS}.`);
  if (j.t.some(t => !CLASSES[t[0]])) { errors.push('Choose a class for every Titan.'); return ctx; }
- const p = newPlayer('p' + j.i, name, j.s);
+ const p = newPlayer('p' + j.i, name);
  p.titans = j.t.map(([cls, n, prin], k) => newTitan('t' + (k+1), cls, String(n || '').trim().slice(0,40) || `${CLASSES[cls].n} ${k+1}`, String(prin || '').trim().slice(0,40)));
  D.players.push(p);
- lines.push({head:`${name} joins the ${SIDE[j.s]}s with ${list(p.res)}`, side:j.s, notes:[`Starting roster: ${j.pts} of ${START_POINTS} points.`, ...p.titans.map(t => `${t.name}: ${CLASSES[t.cls].n}` + (t.prin ? `, commanded by ${t.prin}` : ''))]});
- say(D, '', `${name} joined the ${SIDE[j.s]}s.`);
+ lines.push({head:`${name} joins the campaign with ${list(p.res)}`, notes:[`Starting roster: ${j.pts} of ${START_POINTS} points.`, ...p.titans.map(t => `${t.name}: ${CLASSES[t.cls].n}` + (t.prin ? `, commanded by ${t.prin}` : ''))]});
+ say(D, '', `${name} joined the campaign.`);
  return finish(ctx, j.i);
 }
 const apply = (D, c) => c.k === 'g' ? applyGame(D, c) : c.k === 'o' ? applyOrders(D, c) : applyJoin(D, c);
 
+/* The organiser sets how many turns there are. After the last one the campaign can only be ended. */
+const lastTurn = D => D.turn >= D.turns;
 function nextTurn(D0) {
  const D = clone(D0), today = ymd(new Date());
+ if (D.over || lastTurn(D)) return D;
  D.players.forEach(p => { p.score += p.best; p.best = 0; p.abilTurn = false; p.crew = false; p.bought = false; for (const k in INCOME) p.res[k] += INCOME[k]; });
  D.turn += 1; D.ends = addDays(D.ends > today ? today : D.ends, TURN_DAYS);
  if (D.ends <= today) D.ends = addDays(today, TURN_DAYS);
  say(D, '', `Turn ${D.turn} began. Every player received ${list(INCOME)}.`);
  return D;
+}
+
+/* Ending only sets a flag, so late reports still count and the campaign can be reopened with nothing lost. */
+function endCampaign(D0) { const D = clone(D0); D.over = true; say(D, '', `The campaign ended after ${plural(D.turn, 'turn')}.`); return D; }
+function reopen(D0) { const D = clone(D0); D.over = false; say(D, '', 'The campaign was reopened.'); return D; }
+
+/* ---------- the state of the valley ---------- */
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length-1];
+const zoneState = v => { const a = Math.abs(v); return a < 3 ? 'Contested' : (a >= 9 ? 'Secured' : a >= 6 ? 'Held' : 'Leaning') + (a >= 6 ? ' by ' : ' ') + SIDE[v < 0 ? 'L' : 'T']; };
+/* Final Strategic Assessment: describes the valley and declares no winning side. */
+function assess(D) {
+ const at = z => D.z[z.id], L = D.zones.filter(z => at(z) <= -3), T = D.zones.filter(z => at(z) >= 3), C = D.zones.filter(z => Math.abs(at(z)) < 3);
+ const fights = D.zones.map(z => ({z, n:D.log.filter(l => l.zone === z.id).length})), games = fights.reduce((n, f) => n + f.n, 0), most = Math.max(...fights.map(f => f.n));
+ const gap = L.length - T.length, big = SIDE[gap > 0 ? 'L' : 'T'];
+ const verdict = C.length > D.zones.length / 2 ? 'the valley is still a battleground that neither side controls' : !gap ? 'the valley is split evenly between Loyalist and Traitor'
+  : Math.abs(gap) > D.zones.length / 2 ? `the valley is largely in ${big} hands` : `the valley is divided, with ${big} forces holding more ground`;
+ const heart = D.zones.find(z => z.id === 'caldera-centre'), h = heart ? at(heart) : 0, lines = [];
+ if (heart) lines.push(Math.abs(h) < 3 ? `The fight for the ${heart.name} was never settled.` : `The ${heart.name} is ${Math.abs(h) >= 9 ? 'secured by' : Math.abs(h) >= 6 ? 'held by' : 'leaning towards'} the ${SIDE[h < 0 ? 'L' : 'T']}s.`);
+ if (most) { const top = fights.filter(f => f.n === most).map(f => f.z.name); if (top.length < 4) lines.push(`${top.length > 1 ? 'The most fought-over zones were' : 'The most fought-over zone was'} ${names(top)}, with ${plural(most, 'battle')}${top.length > 1 ? ' each' : ''}.`); }
+ const best = Math.max(0, ...D.players.map(legend)), who = D.players.filter(p => legend(p) === best).map(p => p.name);
+ return {lead:`After ${plural(D.turn, 'turn')} and ${plural(games, 'battle')}, ${verdict}.`, lines, L, T, C, legend:best ? `${names(who)}, with ${best} Renown` : ''};
 }
 
 /* ---------- codes: letters and numbers only, so chat apps can't mangle them ---------- */
@@ -288,17 +315,17 @@ const findCodes = text => [...new Set(String(text).match(/PMV[A-Za-z0-9]{20,}/g)
 
 function sample() {
  const D = newCampaign(); D.sample = true;
- const add = (id, name, side, res, titans) => { const p = newPlayer(id, name, side); p.res = res; p.titans = titans.map(([c,n,q,s,ab], i) => ({...newTitan('t'+(i+1), c, n, q), state:s||'ok', abil:ab||[]})); D.players.push(p); return p; };
- add('ps1','Aurelian','L',{m:5,a:3,r:2},[[1,'Ferrum Rex','Cassia Vorn'],[0,'Swift Oath','Ilan Dray'],[0,'Grey Hound','Petra Sol','dam']]).score = 3;
- add('ps2','Kessa','L',{m:4,a:2,r:4},[[2,'Aeterna Lux','Orsolya Kane','crip',[3]],[0,'Pale Runner','Tomas Reeve']]).score = 4;
- add('ps3','Voss','T',{m:6,a:2,r:1},[[1,'Iron Tithe','Maren Holt'],[1,'Cinder King','Dace Uhl','wreck'],[0,'Gutterwolf','Sil Ankar']]).score = 2;
- add('ps4','Marrick','T',{m:3,a:4,r:3},[[2,'Black Sermon','Jorah Pell','ok',[4]],[0,'Ash Jackal','Nin Corvo'],[0,'Bone Whistle','Hester Quill','dam']]).score = 5;
+ const add = (id, name, res, titans) => { const p = newPlayer(id, name); p.res = res; p.titans = titans.map(([c,n,q,s,ab], i) => ({...newTitan('t'+(i+1), c, n, q), state:s||'ok', abil:ab||[]})); D.players.push(p); return p; };
+ add('ps1','Aurelian',{m:5,a:3,r:2},[[1,'Ferrum Rex','Cassia Vorn'],[0,'Swift Oath','Ilan Dray'],[0,'Grey Hound','Petra Sol','dam']]).score = 3;
+ add('ps2','Kessa',{m:4,a:2,r:4},[[2,'Aeterna Lux','Orsolya Kane','crip',[3]],[0,'Pale Runner','Tomas Reeve']]).score = 4;
+ add('ps3','Voss',{m:6,a:2,r:1},[[1,'Iron Tithe','Maren Holt'],[1,'Cinder King','Dace Uhl','wreck'],[0,'Gutterwolf','Sil Ankar']]).score = 2;
+ add('ps4','Marrick',{m:3,a:4,r:3},[[2,'Black Sermon','Jorah Pell','ok',[4]],[0,'Ash Jackal','Nin Corvo'],[0,'Bone Whistle','Hester Quill','dam']]).score = 5;
  Object.assign(D.z, {'northwest-approaches':-6,'northeast-approaches':-3,'ironscar-west':2,'ancient-ruins':-1,'caldera-north':4,'caldera-centre':0,'ironscar-east':7,'caldera-south':-4,'southern-approaches':9});
  D.turn = 2;
  D.log = [{turn:2,zone:'ironscar-east',text:'Marrick fought Aurelian. Ironscar East moves from Traitor 5 to Traitor 7.'},{turn:1,zone:'northwest-approaches',text:'Kessa fought Voss. Northwest Approaches moves from Loyalist 4 to Loyalist 6.'}];
  return D;
 }
 return {START_POINTS,RECRUITS,buyCost,survivors,RES,SIDE,MISSIONS,HEADHUNTER,SUPPORT,ABILITIES,CLASSES,STATES,CAN_FIGHT,INCOME,TURN_DAYS,clone,clamp,rid,ymd,addDays,amount,list,newCampaign,newTitan,newPlayer,
- legend,scale,restoreCost,abilityCost,forceCost,bounty,needsNet,zoneText,apply,applyGame,applyOrders,applyJoin,nextTurn,encode,decode,findCodes,sample};
+ legend,scale,restoreCost,abilityCost,forceCost,bounty,needsNet,zoneText,apply,applyGame,applyOrders,applyJoin,nextTurn,lastTurn,endCampaign,reopen,assess,zoneState,encode,decode,findCodes,sample};
 })();
 if (typeof module !== 'undefined') module.exports = PM;

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap">
 <style>
 /* Look: matches the campaign tracker's green terminal. Blue and red belong to the two sides, so resources use other colours. */
-:root{--bg:#010a04;--panel:#04150a;--line:#17562f;--ink:#a9ffc1;--mute:#5fd488;--g:#4dff7c;--m:#ffd45e;--a:#4dff7c;--r:#f3c9ff;--guess:#ffb35c;--display:VT323,"Courier New",monospace;color-scheme:dark}
+:root{--bg:#010a04;--panel:#04150a;--line:#17562f;--ink:#a9ffc1;--mute:#5fd488;--g:#4dff7c;--m:#ffd45e;--a:#4dff7c;--r:#f3c9ff;--display:VT323,"Courier New",monospace;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:138px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Share Tech Mono","Courier New",monospace;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
@@ -36,13 +36,10 @@ header p,.n{color:var(--mute)}
 .scroll a:hover{background:#0a2d16}
 .b{min-height:44px;padding:6px 14px;background:none;border:1px solid var(--line);cursor:pointer;font:400 1.25rem/1.1 var(--display);border-radius:0}
 .b[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#021208}
-.b.gs{border-color:var(--guess);color:var(--guess)}.b.gs[aria-pressed=true]{background:var(--guess);color:#1d0f00}
 main{padding-top:20px;padding-bottom:40px;display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
 section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
 .e{display:grid;gap:8px;align-content:start;background:var(--panel);border:1px solid var(--line);padding:14px;grid-template-columns:minmax(0,1fr)}
-.e.guess{border:1px dashed var(--guess)}
-.tag{justify-self:start;color:#1d0f00;background:var(--guess);padding:1px 8px;font-size:.9rem}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .cost{font:400 1.5rem/1 var(--display);white-space:nowrap}
 .m{color:var(--m)}.a{color:var(--a)}.r{color:var(--r)}
@@ -75,7 +72,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute
  <p>Campaign rules for the Phat Cats. Untested until practice games.</p>
 </header>
 <div class="bar"><div>
- <div class="find"><input id="q" type="search" placeholder="Search the rules" aria-label="Search the rules" autocomplete="off" enterkeyhint="search"><button class="b" id="clr" hidden>Clear</button><button class="b gs" id="gs" aria-pressed="false">Guesses</button></div>
+ <div class="find"><input id="q" type="search" placeholder="Search the rules" aria-label="Search the rules" autocomplete="off" enterkeyhint="search"><button class="b" id="clr" hidden>Clear</button></div>
  <nav class="scroll" id="nav" aria-label="Sections"></nav>
  <p class="n" id="cnt" role="status" hidden></p>
 </div></div>
@@ -96,7 +93,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute
   <li><a href="./#report">Report the game</a> and send it to your organiser.</li></ol></div>
  <div class="e" data-k="table size board length"><h3>The battlefield</h3><p>Every mission assumes a 4' x 4' battlefield, opposite edges, deployment within 12" of your own edge, and five rounds.</p></div>
  <div class="e" data-k="stats points currency"><h3>The three resources</h3><p><b class="m">Materiel</b> repairs and builds Titans, and pays for bigger forces.</p><p><b class="a">Auxilia</b> holds zones and buys battle support.</p><p><b class="r">Renown</b> develops your Princeps and buys favours.</p></div>
- <div class="e guess" data-k="matchmaking pairing location where"><span class="tag">Guess</span><h3>Choosing a zone</h3><p>Players arrange their own games and agree a zone between them. If you can’t agree, roll off and the winner chooses. A <a href="#renown">favour from command</a> overrides this.</p></div>
+ <div class="e" data-k="matchmaking pairing location where"><h3>Choosing a zone</h3><p>Agree a zone with your opponent. If you can’t agree, roll off and the winner chooses. A <a href="#renown">favour from command</a> overrides this.</p></div>
 </div></section>
 
 <section id="zones" data-nav="Zones and income"><h2>Zones and income</h2>
@@ -152,8 +149,8 @@ footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute
  <div class="e" data-k="army limit"><h3>Force size</h3><p>A basic force is free. Anything larger costs Materiel, paid before the battle and not refunded.</p><table><tr><th>Force limit</th><th>Cost</th></tr><tr><td>Up to 750 points</td><td>Free</td></tr><tr><td>Up to 1,000 points</td><td class="m">1 Materiel</td></tr><tr><td>Up to 1,250 points</td><td class="m">2 Materiel</td></tr><tr><td>Up to 1,500 points</td><td class="m">3 Materiel</td></tr></table><p>Each further 250 points costs 1 more Materiel.</p><p>Players don’t have to match each other’s force size, and each chooses theirs in secret.</p></div>
  <div class="e" data-k="formation leader"><h3>Maniples</h3><p>Forces don’t need to include a maniple. If yours does, it gains the maniple’s usual rules.</p><p>If it doesn’t, name one Titan as your <b>Princeps Seniores’</b> Titan for missions that mention one.</p></div>
  <div class="e" data-k="weapons swap change arming"><h3>Loadouts</h3><p>Weapons are fixed on your roster. Swapping one costs <b class="m">1 Materiel</b>.</p></div>
- <div class="e guess" data-k="allegiance side loyalist traitor swap change"><span class="tag">Guess</span><h3>Your faction</h3><p>You choose Loyalist or Traitor when you join, and keep that side for the whole campaign.</p></div>
- <div class="e guess" data-k="new player begin start late"><span class="tag">Guess</span><h3>Joining late</h3><p>A new player can join in any campaign turn, with the usual 1,500-point roster and one turn’s basic income. They get nothing for turns they missed.</p></div>
+ <div class="e" data-k="faction allegiance side loyalist traitor swap change"><h3>No fixed factions</h3><p>Players don’t belong to a side, so anyone can play anyone. After each battle, you choose whether your <a href="#secure">zone points</a> count for Loyalist or Traitor.</p></div>
+ <div class="e" data-k="new player begin start late"><h3>Joining late</h3><p>A new player can join in any campaign turn, with the usual 1,500-point roster and one turn’s basic income. They get nothing for turns they missed.</p></div>
 </div></section>
 
 <section id="support" data-nav="Battle support"><h2>Battle support</h2><div class="grid">
@@ -165,8 +162,9 @@ footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute
  <div class="e" data-k="capture territory tug of war influence hold"><h3>Securing a zone</h3><p>Each zone is a tug of war from Loyalist 10, through 0, to Traitor 10. Only spending resources moves it.</p><ul>
   <li>After a battle, each player who fought may spend resources on that zone only.</li>
   <li>Buy up to <b>three points</b> per battle. A point costs <b class="a">1 Auxilia</b> or <b class="m">2 Materiel</b>. Renown can’t be used.</li>
-  <li>Each point moves the zone one step towards your faction.</li>
-  <li>Both players choose in secret and reveal together, so equal spending cancels out.</li></ul></div>
+  <li>Choose whether your points count for <b>Loyalist or Traitor</b>. All your points from one battle go to the same side, but you can back a different side next time.</li>
+  <li>Each point moves the zone one step towards the side you chose.</li>
+  <li>Both players choose in secret and reveal together. Points for opposite sides cancel out, and points for the same side add up.</li></ul></div>
 </div></section>
 
 <section id="repairs" data-nav="Repairs"><h2>Repairs</h2><div class="grid">
@@ -193,14 +191,14 @@ footer{border-top:1px solid var(--line);padding-block:20px 48px;color:var(--mute
  <div class="e" data-k="redraw mulligan"><h3>Favours from command</h3><table><tr><th>Favour</th><th>Renown</th></tr><tr><td>Discard your mission hand and draw four new cards</td><td class="r">1</td></tr><tr><td>Choose the zone for your battle. If both players pay, roll off</td><td class="r">1</td></tr><tr><td>Repair one Damaged or Crippled Titan for free</td><td class="r">2</td></tr></table></div>
  </div><h3 class="sub">Princeps abilities</h3><div class="grid" id="abi"></div></section>
 
-<section id="turns" data-nav="Turns and winning"><h2>Turns and winning</h2><div class="grid">
+<section id="turns" data-nav="Turns and ending"><h2>Turns and ending</h2><div class="grid">
  <div class="e" data-k="round length how long weeks games"><h3>Campaign turns</h3><p>Each campaign turn lasts <b>three weeks</b>. Play as many games as you like in each one, against anyone.</p><ul><li>Resolve each game’s missions, zone spending and salvage rolls straight away.</li><li>Repair Titans and spend Renown at any time between games.</li><li>When a turn ends, the next one starts. Nobody waits for unplayed games.</li></ul></div>
  <div class="e" data-k="win winner victory individual score"><h3>Legend of the Valley</h3><p>The player with the highest Renown score wins the individual title.</p><p>Each campaign turn, add the Renown you earned in your <b>single best game</b> to your score. You still keep and spend all the Renown you earn, and spending it never lowers your score.</p></div>
- <div class="e guess" data-k="length finish long how many"><span class="tag">Guess</span><h3>When the campaign ends</h3><p>The campaign lasts six campaign turns, which is 18 weeks.</p></div>
- <div class="e guess" data-k="win winner victory side loyalist traitor end territory"><span class="tag">Guess</span><h3>Which side wins</h3><p>After the last turn, a side holds each zone that stands at 3 or more in its favour. The side holding the most zones wins, and the Pang Mao Caldera counts as two.</p><p>If that’s level, the side holding the Caldera wins. If neither does, it’s a draw.</p></div>
+ <div class="e" data-k="length finish long how many limit"><h3>When the campaign ends</h3><p>The campaign lasts <b>six campaign turns</b>, unless your organiser sets a different number.</p></div>
+ <div class="e" data-k="win winner winning victory side loyalist traitor end finish territory story"><h3>Final Strategic Assessment</h3><p>The valley is constantly fought over, so neither side wins the campaign. When it ends, the campaign map shows a statement of how the Pang Mao Valley stands.</p><table><tr><th>Zone scale</th><th>Zone is</th></tr><tr><td>0-2</td><td>Contested</td></tr><tr><td>3-5</td><td>Leaning to a side</td></tr><tr><td>6-8</td><td>Held by a side</td></tr><tr><td>9-10</td><td>Secured by a side</td></tr></table></div>
 </div></section>
 </main>
-<footer><p>Page numbers refer to the Adeptus Titanicus rulebook. Use your own copy for the core rules.</p><p>Rules marked Guess fill gaps and need your organiser’s decision. Everything else comes from the club’s mission deck, as of 27 December 2026.</p><p><a href="./">Campaign tracker</a></p></footer>
+<footer><p>Page numbers refer to the Adeptus Titanicus rulebook. Use your own copy for the core rules.</p><p>These rules match the club’s mission deck, as of 30 December 2026.</p><p><a href="./">Campaign tracker</a></p></footer>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -265,7 +263,7 @@ pickZone('caldera-centre');
 
 /* search and filters */
 const q=$('#q'),entries=$$('.e').filter(e=>e.id!=='zinfo');
-const st={q:'',guess:false,res:''};
+const st={q:'',res:''};
 const norm=s=>s.toLowerCase().replace(/[’']/g,'').replace(/(\d),(\d)/g,'$1$2');
 const words=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode.data);return a.join(' ')};
 const text=new Map(entries.map(e=>[e,norm(' '+words(e)+' '+(e.dataset.k||''))]));
@@ -277,9 +275,9 @@ const mark=words=>{ if(!self.Highlight||!CSS.highlights)return; CSS.highlights.d
   words.forEach(x=>{let i=-1;while((i=t.indexOf(x,i+1))>=0)if(!i||/[^a-z0-9]/.test(t[i-1])){const r=new Range();r.setStart(n,i);r.setEnd(n,i+x.length);rs.push(r)}})}});
  CSS.highlights.set('hit',new Highlight(...rs))};
 const draw=()=>{
- const words=norm(st.q).split(/\s+/).filter(Boolean),on=words.length>0||st.guess; let n=0;
+ const words=norm(st.q).split(/\s+/).filter(Boolean),on=words.length>0; let n=0;
  entries.forEach(e=>{const t=text.get(e)+heads.get(e.closest('section'));
-  const ok=words.every(w=>has(t,w))&&(!st.guess||e.classList.contains('guess'))&&(on||!st.res||!e.dataset.r||e.dataset.r===st.res);
+  const ok=words.every(w=>has(t,w))&&(on||!st.res||!e.dataset.r||e.dataset.r===st.res);
   e.hidden=!ok;n+=ok;
   /* rules named after the search come first */
   e.style.order=words.length&&ok&&words.every(w=>has(titles.get(e),w))?-1:0});
@@ -287,23 +285,22 @@ const draw=()=>{
  $$('.grid').forEach(g=>g.hidden=![...g.children].some(c=>!c.hidden));
  $$('.sub').forEach(h=>{let g=h.nextElementSibling;while(!g.matches('.grid'))g=g.nextElementSibling;h.hidden=g.hidden});
  $('.map').hidden=$('#key').hidden=$('#filt').hidden=on;
- $('#none').hidden=n>0;$('#clr').hidden=!on;$('#gs').setAttribute('aria-pressed',st.guess);
+ $('#none').hidden=n>0;$('#clr').hidden=!on;
  $('#nav').hidden=on;$('#cnt').hidden=!on;
- $('#cnt').textContent=`${n} ${n===1?'rule':'rules'} ${st.guess?(words.length?'marked as a guess and matching':'marked as a guess, for your organiser to decide'):n===1?'matches':'match'}`;
+ $('#cnt').textContent=`${n} ${n===1?'rule':'rules'} ${n===1?'matches':'match'}`;
  $$('#filt .b').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===st.res));
  mark(words)};
 const toTop=()=>{const y=$('main').offsetTop-$('.bar').offsetHeight;if(scrollY>y)scrollTo(0,y)};
-const reset=()=>{st.q=q.value='';st.guess=false;draw()};
+const reset=()=>{st.q=q.value='';draw()};
 $('#filt').innerHTML=[['','All 18'],...Object.entries(RES)].map(([k,v])=>`<button class="b" data-r="${k}">${v}</button>`).join('');
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('.b');if(b){st.res=b.dataset.r;draw()}});
 q.addEventListener('input',()=>{st.q=q.value;draw();toTop()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur();if(e.key==='Escape')reset()});
 $('#clr').addEventListener('click',()=>{reset();toTop()});
-$('#gs').addEventListener('click',()=>{st.guess=!st.guess;draw();toTop()});
 /* a section link inside a search result leaves the search first */
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&(st.q||st.guess)){reset()}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&st.q)reset()});
 const hot=self.claude?.hot;hot?.snapshot(()=>({...st}));
-const start=d=>{Object.assign(st,{q:d?.q||'',guess:!!d?.guess,res:d?.res||''});q.value=st.q;draw()};
+const start=d=>{Object.assign(st,{q:d?.q||'',res:d?.res||''});q.value=st.q;draw()};
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>

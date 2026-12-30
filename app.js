@@ -8,9 +8,9 @@ const KEY = 'pmv-site-1';
 const VIEWS = ['map','forces','report','desk'];
 
 let D = null, store = null, sel = 'caldera-centre', saveState = '', saveBad = false;
-const side = () => ({p:'', f:750, su:[], lg:0, fv:[0,0], ms:[['',0,3],['',0,3]], t:{}, c:'m', zp:[0,0]});
+const side = () => ({p:'', f:750, su:[], lg:0, fv:[0,0], ms:[['',0,3],['',0,3]], t:{}, c:'m', zp:[0,0], sd:''});
 const blankReport = () => ({i:PM.rid(), z:'', s:[side(), side()], code:''});
-const blankJoin = () => ({i:PM.rid(), n:'', s:'L', pts:'', t:[[0,'',''],[0,'',''],[0,'','']], code:''});
+const blankJoin = () => ({i:PM.rid(), n:'', pts:'', t:[[0,'',''],[0,'',''],[0,'','']], code:''});
 const blankBuy = () => ({cls:0, n:'', rec:0, prin:'', ab:'', from:'', err:[]});
 /* The organiser: ok once the database has let them read the club password. */
 let org = {user:null, ok:false, pass:'', msg:''}, remote = [], stopInbox = null, sending = '', toDrop = [], none = false;
@@ -30,7 +30,7 @@ const badge = s => `<span class="st st-${s}">${PM.STATES[s]}</span>`;
 const player = id => D.players.find(p => p.id === id);
 const problems = c => (c.errors.length ? `<div class="box" role="alert"><ul class="sum">${c.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '')
  + (c.short.length ? `<div class="box soft"><ul class="sum">${c.short.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '');
-const summary = c => c.lines.map(l => `<div><h4 class="${l.side ? 's' + l.side : ''}">${esc(l.head)}</h4>${l.notes.length ? `<ul class="sum">${l.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>`).join('');
+const summary = c => c.lines.map(l => `<div><h4>${esc(l.head)}</h4>${l.notes.length ? `<ul class="sum">${l.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>`).join('');
 const codeBox = (code, id) => `<div class="f"><label for="${id}">Code</label><textarea id="${id}" class="code" readonly>${esc(code)}</textarea></div><div class="acts"><button class="btn q" data-copy="${id}">Copy code</button></div><p class="n" id="${id}-m" role="status">If sending doesn't work, message this code to your organiser.</p>`;
 /* Send straight to the organiser, or make a code as a fallback. k: g game, o orders, j joining */
 const sendBox = (k, make, off, code) => `<div class="row">${field('Club password', `<input id="pw-${k}" data-set="pass" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(ui.pass)}">`)}<button class="btn" data-do="send" data-kind="${k}"${off || sending ? ' disabled' : ''}>Send to organiser</button></div>
@@ -132,13 +132,19 @@ async function buildMap(){
  }catch(e){mapOK=false;svg.textContent='';flag('The map file could not be loaded ('+e.message+').',true)}
 }
 
-function zoneState(v) { const a = Math.abs(v); return a < 3 ? 'Contested' : (a >= 9 ? 'Secured' : a >= 6 ? 'Held' : 'Leaning') + (a >= 6 ? ' by ' : ' ') + PM.SIDE[v < 0 ? 'L' : 'T']; }
+const zoneState = PM.zoneState;
 const zoneLine = v => zoneState(v) + (v ? `, ${PM.zoneText(v)} of 10` : ', at 0');
 const bonusText = b => [b.m && '1 Materiel', b.a && '1 Auxilia', b.r && '1 Renown', b.x && '1 Materiel or Auxilia'].filter(Boolean).join(', plus ');
 const tug = v => `<i class="fl" style="width:${Math.max(0,-v)*5}%"></i><i class="fr" style="width:${Math.max(0,v)*5}%"></i><b></b>`;
 function choose(id) { sel = id; paintMap(); }
 
+function paintAssessment() {
+ const el = $('#assess'); el.hidden = !D.over; if (!D.over) return;
+ const a = PM.assess(D), row = (label, zones, cls) => `<div><h3 class="${cls}">${label}</h3><p>${zones.length ? zones.map(z => `${esc(z.name)}${cls ? ` <span class="n">${Math.abs(D.z[z.id])} of 10</span>` : ''}`).join('<br>') : 'None'}</p></div>`;
+ el.innerHTML = `<h2>Final Strategic Assessment</h2><p class="al">${esc(a.lead)}</p>${a.lines.map(l => `<p>${esc(l)}</p>`).join('')}<div class="az">${row('Loyalist', a.L, 'sL')}${row('Traitor', a.T, 'sT')}${row('Contested', a.C, '')}</div>${a.legend ? `<p>Legend of the Valley: <b>${esc(a.legend)}</b>.</p>` : ''}`;
+}
 function paintMap() {
+ paintAssessment();
  const c = {L:0,T:0,C:0}; let sum = 0;
  D.zones.forEach(z => { const v = D.z[z.id]; sum += v; c[Math.abs(v) < 3 ? 'C' : v < 0 ? 'L' : 'T']++; });
  $('#bLs').textContent = `${c.L} of ${D.zones.length} zones`; $('#bTs').textContent = `${c.T} of ${D.zones.length} zones${c.C ? `, ${c.C} contested` : ''}`;
@@ -164,7 +170,7 @@ function paintMap() {
 
 /* ---------- forces ---------- */
 function paintForces() {
- const rows = [...D.players].sort((a, b) => PM.legend(b) - PM.legend(a)).map(p => `<tr><td class="s${p.side}">${esc(p.name)}</td><td>${p.res.m}</td><td>${p.res.a}</td><td>${p.res.r}</td><td>${p.titans.filter(t => t.state === 'ok').length}/${p.titans.length}</td><td>${PM.legend(p)}</td></tr>`).join('');
+ const rows = [...D.players].sort((a, b) => PM.legend(b) - PM.legend(a)).map(p => `<tr><td>${esc(p.name)}</td><td>${p.res.m}</td><td>${p.res.a}</td><td>${p.res.r}</td><td>${p.titans.filter(t => t.state === 'ok').length}/${p.titans.length}</td><td>${PM.legend(p)}</td></tr>`).join('');
  let mine = '';
  if (D.used.includes(ui.join.i)) { ui.me = 'p' + ui.join.i; ui.join = blankJoin(); ui.joining = false; ui.msg = 'You have joined the campaign.'; gone('j'); }
  const p0 = player(ui.me);
@@ -173,7 +179,7 @@ function paintForces() {
   if (ui.ord.p !== p0.id) ui.ord = {i:PM.rid(), p:p0.id, l:[], code:''};
   if (D.used.includes(ui.ord.i)) { ui.ord = {i:PM.rid(), p:p0.id, l:[], code:''}; ui.msg = 'Your last orders were approved.'; gone('o'); }
   const c = PM.applyOrders(D, {...ui.ord, l:ui.ord.l}), p = ui.ord.l.length ? c.D.players.find(x => x.id === p0.id) : p0;
-  mine = `<div class="pan b${p.side}"><h3 class="s${p.side}">${esc(p.name)}</h3><div class="res">${['m','a','r'].map(k => `<span><b>${p.res[k]}</b>${PM.RES[k]}</span>`).join('')}</div>${ui.ord.l.length ? '<p class="n">These figures include the orders below.</p>' : ''}${ui.msg ? `<p role="status">${esc(ui.msg)}</p>` : ''}</div>
+  mine = `<div class="pan"><h3>${esc(p.name)}</h3><div class="res">${['m','a','r'].map(k => `<span><b>${p.res[k]}</b>${PM.RES[k]}</span>`).join('')}</div>${ui.ord.l.length ? '<p class="n">These figures include the orders below.</p>' : ''}${ui.msg ? `<p role="status">${esc(ui.msg)}</p>` : ''}</div>
   <div class="cards">${p.titans.map(t => titanCard(p, t)).join('')}</div>
   ${buyForm(p)}
   ${ui.ord.l.length ? `<div class="pan" id="orders"><h3>Your orders</h3>${summary(c)}${problems(c)}<div class="acts"><button class="btn q" data-do="oundo">Remove last order</button><button class="btn q" data-do="oclear">Clear orders</button></div>${sendBox('o', 'ocode', c.errors.length, ui.ord.code)}</div>` : ''}`;
@@ -209,10 +215,10 @@ function buyForm(p) {
  ${b.rec === 1 ? field('Veteran\'s ability', pick('b-a', 'buy.ab', opt('', 'Choose an ability', b.ab) + PM.ABILITIES.map((x, i) => opt(i, `${x.n}: ${x.t}`, b.ab)).join(''))) : ''}
  ${b.err.length ? problems({errors:b.err, short:[]}) : ''}<div class="acts"><button class="btn q" data-do="buy">Add to your orders: ${PM.list(cost)}</button></div></div>`;
 }
-const joinCode = j => ({k:'j', i:j.i, n:j.n.trim(), s:j.s, pts:Math.round(+j.pts) || 0, t:j.t});
+const joinCode = j => ({k:'j', i:j.i, n:j.n.trim(), pts:Math.round(+j.pts) || 0, t:j.t});
 function joinForm() {
  const j = ui.join, c = PM.applyJoin(D, joinCode(j));
- return `<div class="pan"><h3>Join the campaign</h3><div class="row">${field('Your name', `<input id="j-n" data-set="join.n" maxlength="40" value="${esc(j.n)}">`)}${field('Faction', pick('j-s', 'join.s', opt('L','Loyalist',j.s) + opt('T','Traitor',j.s)))}${field(`Roster points, up to ${PM.START_POINTS.toLocaleString('en-GB')}`, `<input id="j-pts" type="number" inputmode="numeric" min="1" max="${PM.START_POINTS}" step="5" data-set="join.pts" data-num value="${esc(j.pts ?? '')}">`)}</div><p class="n">Add up your Titans and their weapons.</p>
+ return `<div class="pan"><h3>Join the campaign</h3><div class="row">${field('Your name', `<input id="j-n" data-set="join.n" maxlength="40" value="${esc(j.n)}">`)}${field(`Roster points, up to ${PM.START_POINTS.toLocaleString('en-GB')}`, `<input id="j-pts" type="number" inputmode="numeric" min="1" max="${PM.START_POINTS}" step="5" data-set="join.pts" data-num value="${esc(j.pts ?? '')}">`)}</div><p class="n">Add up your Titans and their weapons.</p>
  <h4>Your Titans</h4>${j.t.map((t, k) => `<div class="card"><div class="row">${field('Class', pick(`j-c${k}`, `join.t.${k}.0`, PM.CLASSES.map((x, i) => opt(i, x.n, t[0])).join(''), 1))}${field('Titan name', `<input id="j-t${k}" data-set="join.t.${k}.1" maxlength="40" value="${esc(t[1])}">`)}${field('Princeps', `<input id="j-p${k}" data-set="join.t.${k}.2" maxlength="40" value="${esc(t[2])}">`)}<button class="btn q" data-do="jdel" data-k="${k}">Remove</button></div></div>`).join('')}
  <div class="acts"><button class="btn q" data-do="jadd">Add a Titan</button></div>${j.tried ? problems(c) : ''}
  ${sendBox('j', 'jcode', false, j.code)}</div>`;
@@ -222,11 +228,11 @@ function joinForm() {
 const worth = foe => { const p = player(foe.p); return Math.max(1, ...Object.keys(foe.t).filter(k => foe.t[k][0]).map(k => p && p.titans.find(t => t.id === k)).filter(Boolean).map(PM.bounty)); };
 function gameOf(r) {
  return {k:'g', i:r.i, z:r.z === '' ? -1 : +r.z, s:r.s.map(s => ({p:s.p, f:Math.round(+s.f) || 0, su:s.su, lg:s.lg, fv:s.fv, ms:s.ms.map(m => [m[0] === '' ? -1 : +m[0], m[1], m[0] === PM.HEADHUNTER ? m[2] : 0]),
-  t:Object.keys(s.t).filter(k => s.t[k][0]).map(k => [k, s.t[k][0], s.t[k][1]]), c:s.c, zp:s.zp}))};
+  t:Object.keys(s.t).filter(k => s.t[k][0]).map(k => [k, s.t[k][0], s.t[k][1]]), c:s.c, zp:s.zp, sd:s.sd || ''}))};
 }
 function sidePanel(r, i) {
  const s = r.s[i], p = player(s.p), w = `rep.s.${i}`, id = `g${i}`, z = r.z === '' ? null : D.zones[r.z];
- const head = `<h3 class="${p ? 's' + p.side : ''}">${p ? esc(p.name) : `Player ${i+1}`}</h3>${field('Player', pick(`${id}-p`, `${w}.p`, opt('', 'Choose a player', s.p) + D.players.map(q => opt(q.id, `${q.name} (${PM.SIDE[q.side]})`, s.p)).join('')))}`;
+ const head = `<h3>${p ? esc(p.name) : `Player ${i+1}`}</h3>${field('Player', pick(`${id}-p`, `${w}.p`, opt('', 'Choose a player', s.p) + D.players.map(q => opt(q.id, q.name, s.p)).join('')))}`;
  if (!p) return `<div class="pan">${head}</div>`;
  const fc = PM.forceCost(+s.f || 0), sup = s.su.reduce((n, k) => n + PM.SUPPORT[k].c, 0), left = 3 - s.zp[0] - s.zp[1];
  const nums = (max, cur, f) => Array.from({length:max+1}, (_, n) => opt(n, f(n), cur)).join('');
@@ -235,20 +241,20 @@ function sidePanel(r, i) {
   return `<div class="card">${field(`Mission ${k+1}`, pick(`${id}-m${k}`, `${w}.ms.${k}.0`, opt('', 'Choose a mission', m[0]) + ['m','a','r'].map(q => `<optgroup label="${PM.RES[q]}">${PM.MISSIONS.map((x, n) => x.res === q ? opt(n, `${x.n} (${x.tier})`, m[0]) : '').join('')}</optgroup>`).join(''), 1))}
   ${M ? `<p class="n">${esc(M.goal)}</p>${hh ? field('Full reward for this target', pick(`${id}-w${k}`, `${w}.ms.${k}.2`, [1,2,3,4].map(n => opt(n, PM.amount(n,'r'), m[2])).join(''), 1)) : ''}${field('Reward claimed', pick(`${id}-c${k}`, `${w}.ms.${k}.1`, steps.map(n => opt(n, n ? PM.amount(n, M.res) : 'Nothing', m[1])).join(''), 1))}` : ''}</div>`; }).join('');
  const ts = p.titans.map(t => { const x = s.t[t.id] || ['', 0]; return `<div class="line"><span>${esc(t.name)} <span class="n">${PM.CLASSES[t.cls].n}${t.state === 'ok' ? '' : `, ${PM.STATES[t.state]} before`}</span></span><select id="${id}-t${esc(t.id)}" data-titan="${i}" data-t="${esc(t.id)}" aria-label="${esc(t.name)} after the battle" style="width:170px">${opt('', 'Not fielded', x[0])}${Object.keys(PM.STATES).map(k => opt(k, PM.STATES[k], x[0])).join('')}</select></div>${x[0] === 'lost' ? tick(`${id}-sv${t.id}`, 'surv', x[1], `${esc(t.prin || 'Its Princeps')} survived (D6 roll of 4+)`, `${i}.${t.id}`) : ''}`; }).join('');
- return `<div class="pan b${p.side}">${head}
+ return `<div class="pan${PM.SIDE[s.sd] ? ' b' + s.sd : ''}">${head}
  <h4>Before the battle</h4><div class="row">${field('Points fielded', `<input id="${id}-f" type="number" inputmode="numeric" min="1" step="5" data-set="${w}.f" data-num value="${esc(s.f)}">`)}<p class="n">${fc ? `Costs ${PM.amount(fc,'m')}.` : 'Free, up to 750 points.'}</p></div>
  ${tick(`${id}-fv0`, `${w}.fv.0`, s.fv[0], 'Paid 1 Renown for a new mission hand')}${tick(`${id}-fv1`, `${w}.fv.1`, s.fv[1], 'Paid 1 Renown to choose the zone')}${tick(`${id}-lg`, `${w}.lg`, s.lg, 'Used Titan Legion rules')}
  <details id="${id}-sup" class="card"${s.su.length ? ' open' : ''}><summary>Battle support: ${s.su.length ? `${sup} Auxilia${r.s[1-i].lg ? ', less 1 free' : ''}` : 'none'}</summary>${PM.SUPPORT.map((x, k) => tick(`${id}-su${k}`, `${w}.su`, s.su.includes(k), `${x.n} (${x.c})`, k)).join('')}</details>
  <h4>Missions</h4>${ms}
  <h4>Titans after the battle</h4><p class="n">Destroyed: Catastrophic Damage 1-7 is Wrecked, 8-9 is Wrecked on a D6 roll of 4+, and 10+ is Lost.</p>${ts || '<p>This player has no Titans on their roster.</p>'}
  ${z && z.bonus.x ? `<h4>Zone bonus</h4>${field('Take 1', pick(`${id}-b`, `${w}.c`, opt('m','Materiel',s.c) + opt('a','Auxilia',s.c)))}` : ''}
- <h4>Zone control</h4><p class="n">Buy up to 3 points. Decide in secret, then enter both.</p><div class="row">${field('With Auxilia', pick(`${id}-z0`, `${w}.zp.0`, nums(Math.min(3, s.zp[0]+left), s.zp[0], n => n ? `${n} point${n > 1 ? 's' : ''}: ${n} Auxilia` : 'None'), 1))}${field('With Materiel', pick(`${id}-z1`, `${w}.zp.1`, nums(Math.min(3, s.zp[1]+left), s.zp[1], n => n ? `${n} point${n > 1 ? 's' : ''}: ${n*2} Materiel` : 'None'), 1))}</div></div>`;
+ <h4>Zone control</h4><p class="n">Buy up to 3 points for either side. Decide in secret, then enter both.</p><div class="row">${field('Points count for', pick(`${id}-sd`, `${w}.sd`, opt('', 'Choose a side', s.sd) + opt('L', 'Loyalist', s.sd) + opt('T', 'Traitor', s.sd)))}${field('With Auxilia', pick(`${id}-z0`, `${w}.zp.0`, nums(Math.min(3, s.zp[0]+left), s.zp[0], n => n ? `${n} point${n > 1 ? 's' : ''}: ${n} Auxilia` : 'None'), 1))}${field('With Materiel', pick(`${id}-z1`, `${w}.zp.1`, nums(Math.min(3, s.zp[1]+left), s.zp[1], n => n ? `${n} point${n > 1 ? 's' : ''}: ${n*2} Materiel` : 'None'), 1))}</div></div>`;
 }
 function paintReport() {
  const r = ui.rep, ready = r.z !== '' && r.s.every(s => player(s.p));
  if (D.used.includes(r.i)) { ui.rep = blankReport(); ui.rep.done = true; gone('g'); keep(); return paintReport(); }
  const c = ready ? PM.applyGame(D, gameOf(r)) : null;
- draw($('#v-report'), `<div class="head"><h2>Report a game</h2><p class="lead">One player fills this in at the table for both sides, then sends it to the organiser.</p></div>
+ draw($('#v-report'), `<div class="head"><h2>Report a game</h2><p class="lead">One player fills this in at the table for both players, then sends it to the organiser.</p></div>
  ${r.done ? '<div class="banner" role="status">Your last report was approved. This is a new one.</div>' : ''}
  <div class="pan">${field('Zone', pick('g-z', 'rep.z', opt('', 'Choose the zone you fought in', r.z) + D.zones.map((z, i) => opt(i, `${z.name} (${bonusText(z.bonus)})`, r.z)).join('')))}</div>
  <div class="two">${sidePanel(r, 0)}${sidePanel(r, 1)}</div>
@@ -283,7 +289,7 @@ function paintDesk() {
   const c = tryApply(o), title = {g:'Game report', o:'Orders', j:'New player'}[o.k], now = first; if (!c.errors.length) first = false;
   return `<div class="card"><h4>${title}</h4>${newer ? '<p class="n">Sent more than once. This is the latest version.</p>' : ''}${summary(c)}${problems(c)}${c.short.length && !c.errors.length ? '<p class="n">Check for an earlier report first. Approving anyway takes resources down to 0, never below.</p>' : ''}<div class="acts"><button class="btn${c.short.length || !now ? ' q' : ''}" data-do="approve" data-k="${k}"${c.errors.length ? ' disabled' : ''}>${c.short.length ? 'Approve anyway' : 'Approve'}</button><button class="btn q" data-do="drop" data-k="${k}">Remove</button></div></div>`; }).join('');
  const num = (id, path, v, min, max) => `<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" data-ed="${path}" data-num value="${v}">`;
- const edit = D.players.map((p, i) => `<details class="pan b${p.side}" id="e-${esc(p.id)}"><summary><span class="s${p.side}">${esc(p.name)}</span></summary>
+ const edit = D.players.map((p, i) => `<details class="pan" id="e-${esc(p.id)}"><summary>${esc(p.name)}</summary>
   <div class="row">${field('Name', `<input id="e${i}-n" data-ed="players.${i}.name" maxlength="40" value="${esc(p.name)}">`)}${['m','a','r'].map(k => field(PM.RES[k], num(`e${i}-${k}`, `players.${i}.res.${k}`, p.res[k], 0, 999))).join('')}${field('Legend, past turns', num(`e${i}-s`, `players.${i}.score`, p.score, 0, 999))}${field('Legend, this turn', num(`e${i}-b`, `players.${i}.best`, p.best, 0, 99))}</div>
   ${p.titans.map((t, k) => { const q = `players.${i}.titans.${k}`, d = `e${i}-${k}`; return `<div class="card"><div class="row">${field('Titan', `<input id="${d}n" data-ed="${q}.name" maxlength="40" value="${esc(t.name)}">`)}${field('Class', `<select id="${d}c" data-ed="${q}.cls" data-num>${PM.CLASSES.map((x, n) => opt(n, x.n, t.cls)).join('')}</select>`)}${field('State', `<select id="${d}s" data-ed="${q}.state">${Object.keys(PM.STATES).map(x => opt(x, PM.STATES[x], t.state)).join('')}</select>`)}${field('Princeps', `<input id="${d}p" data-ed="${q}.prin" maxlength="40" value="${esc(t.prin)}">`)}${[0,1].map(n => field(`Ability ${n+1}`, `<select id="${d}a${n}" data-abil="${i}.${k}.${n}">${opt('', 'None', t.abil[n] ?? '')}${PM.ABILITIES.map((x, m) => opt(m, x.n, t.abil[n] ?? '')).join('')}</select>`)).join('')}</div><div class="acts"><button class="btn warn" data-do="tdel" data-sure="Remove for good?" data-p="${i}" data-k="${k}">Remove Titan</button></div></div>`; }).join('')}
   <div class="acts"><button class="btn q" data-do="tadd" data-p="${i}">Add a Titan</button><button class="btn warn" data-do="pdel" data-sure="Remove for good?" data-p="${i}">Remove player</button></div></details>`).join('');
@@ -292,9 +298,11 @@ function paintDesk() {
  ${D.sample ? '<div class="pan"><h3>This is sample data</h3><p>Try things out here. When you\'re ready, start the real campaign: it clears the sample players, zones and history.</p><div class="acts"><button class="btn" data-do="fresh" data-sure="Clear the sample and start?">Start the real campaign</button></div></div>' : ''}
  <div class="two"><div class="pan"><h3>Waiting for approval</h3>${ui.dmsg ? `<p role="status">${esc(ui.dmsg)}</p>` : ''}${inbox || '<p>Nothing is waiting. New reports appear here by themselves.</p>'}<div class="acts"><button class="btn q" data-do="undo"${undo ? '' : ' disabled'}>Undo last change</button></div>
  <details id="d-p" class="card"><summary>Paste a code instead</summary>${field('Paste one or more codes. Whole chat messages are fine.', `<textarea id="paste" data-set="paste">${esc(ui.paste)}</textarea>`)}<div class="acts"><button class="btn q" data-do="check">Check codes</button></div></details></div>
- <div class="pan"><h3>Turn ${D.turn} of ${D.turns}</h3><p>${over ? 'This turn has ended.' : `Ends on ${longDate(D.ends)}.`} Starting the next turn gives every player 3 Materiel and 1 Auxilia.</p>
-  <div class="acts"><button class="btn${over ? '' : ' q'}" data-do="turn" data-sure="Start turn ${D.turn+1} now?">Start turn ${D.turn+1}</button></div>
-  <div class="row">${field('Turn ends', `<input id="d-e" type="date" data-ed="ends" value="${esc(D.ends)}">`)}${field('Number of turns', num('d-t', 'turns', D.turns, 1, 99))}</div></div></div>
+ <div class="pan">${D.over ? `<h3>The campaign has ended</h3><p>The Final Strategic Assessment is on the map page. Late reports can still be approved and will update it.</p>
+  <div class="acts"><button class="btn q" data-do="reopen" data-sure="Reopen the campaign?">Reopen the campaign</button></div>`
+  : `<h3>Turn ${D.turn} of ${D.turns}</h3><p>${over ? 'This turn has ended.' : `Ends on ${longDate(D.ends)}.`} ${PM.lastTurn(D) ? 'This is the last turn. Ending the campaign shows everyone the Final Strategic Assessment. To play on, raise the number of turns.' : 'Starting the next turn gives every player 3 Materiel and 1 Auxilia.'}</p>
+  <div class="acts">${PM.lastTurn(D) ? `<button class="btn${over ? '' : ' q'}" data-do="end" data-sure="End the campaign now?">End the campaign</button>` : `<button class="btn${over ? '' : ' q'}" data-do="turn" data-sure="Start turn ${D.turn+1} now?">Start turn ${D.turn+1}</button>`}</div>`}
+  <div class="row">${field('Turn ends', `<input id="d-e" type="date" data-ed="ends" value="${esc(D.ends)}">`)}${field('Number of turns', num('d-t', 'turns', D.turns, D.turn, 99))}</div></div></div>
  <h2>Players</h2>${edit || '<p class="lead">No players yet. They can join from the Forces page.</p>'}
  <div class="pan"><h3>Club password and sign-in</h3><p class="n">Players need this password to send you anything. Change it here if it gets out.</p><div class="row">${field('Club password, at least 6 characters', `<input id="d-pw" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(org.typed ?? org.pass)}">`)}<button class="btn q" data-do="setpass">Save password</button></div>${org.msg ? `<p role="status">${esc(org.msg)}</p>` : ''}<div class="acts"><button class="btn q" data-do="signout">Sign out</button></div></div>
  <details class="pan" id="d-z"><summary>Correct a zone</summary><p class="n">From -10 (Loyalist) to 10 (Traitor).</p><div class="row">${D.zones.map((z, i) => field(esc(z.name), num(`d-z${i}`, `z.${z.id}`, D.z[z.id], -10, 10))).join('')}</div></details>
@@ -353,7 +361,7 @@ document.addEventListener('click', async e => {
   drop() { const it = waitingList().find(x => x.key === d.k); if (!it) return; discard(it); remote = remote.filter(x => !it.ids.includes(x.id)); store.drop(it.ids).catch(() => {}); },
   approve() { const it = waitingList().find(x => x.key === d.k), c = it && it.o && tryApply(it.o); if (!c || c.errors.length) return; discard(it); remote = remote.filter(x => !it.ids.includes(x.id)); toDrop.push(...it.ids); ui.dmsg = 'Approved. The campaign is up to date.'; if (c.zone) sel = c.zone; commit(c.D, true); },
   undo() { if (!undo) return; const u = undo; undo = null; store.saveUndo(null).catch(() => {}); ui.dmsg = 'The last change was undone.'; commit(u); },
-  turn() { ui.dmsg = ''; commit(PM.nextTurn(D), true); }, fresh() { ui.inbox = []; ui.me = ''; ui.dmsg = 'New campaign started. Players can now join.'; commit(PM.newCampaign(), true); },
+  turn() { ui.dmsg = ''; commit(PM.nextTurn(D), true); }, end() { ui.dmsg = ''; commit(PM.endCampaign(D), true); }, reopen() { ui.dmsg = ''; commit(PM.reopen(D), true); }, fresh() { ui.inbox = []; ui.me = ''; ui.dmsg = 'New campaign started. Players can now join.'; commit(PM.newCampaign(), true); },
   tadd() { const n = PM.clone(D), T = n.players[+d.p].titans, id = 't' + (Math.max(0, ...T.map(t => +t.id.slice(1) || 0)) + 1); T.push(PM.newTitan(id, 0, 'New Titan', '')); commit(n); },
   tdel() { const n = PM.clone(D); n.players[+d.p].titans.splice(k, 1); commit(n); }, pdel() { const n = PM.clone(D); n.players.splice(+d.p, 1); commit(n); },
   restore() { try { const x = JSON.parse($('#backup').value); if (x.v !== 2 || !Array.isArray(x.players) || !x.z || !Array.isArray(x.zones)) throw 0; ui.dmsg = 'Backup restored.'; commit(x, true); } catch (err) { ui.dmsg = 'That backup could not be read. Paste all of the copied text.'; } }
@@ -417,7 +425,7 @@ function paint() {
  if (!D) return;
  if (down) { waiting = true; return; }
  $('#ttl').textContent = D.title; $('#sub').textContent = D.sub;
- const T = $('#turn'); T.hidden = false; T.textContent = `Turn ${D.turn} of ${D.turns}, ${D.ends <= PM.ymd(new Date()) ? 'ended' : 'ends ' + longDate(D.ends)}`;
+ const T = $('#turn'); T.hidden = false; T.textContent = D.over ? 'Campaign ended' : `Turn ${D.turn} of ${D.turns}, ${D.ends <= PM.ymd(new Date()) ? 'ended' : 'ends ' + longDate(D.ends)}`;
  const B = $('#banner'), text = D.sample ? 'Sample data, for trying things out. The real campaign hasn\'t started yet.' : '';
  B.hidden = !text; B.textContent = text;
  paintNav();
@@ -427,7 +435,7 @@ function paint() {
 addEventListener('hashchange', () => { paint(); scrollTo(0, 0); });
 async function boot() { $('#flag').hidden = true; try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) {} await buildMap(); paint(); }
 async function start() {
- try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.rep) ui = {...ui, ...s}; } catch (e) {}
+ try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.rep) { ui = {...ui, ...s}; ui.rep.s.forEach(x => { x.sd = x.sd || ''; }); } } catch (e) {}
  try { store = await import('./store.js'); } catch (e) { flag('The campaign could not be loaded. Check your connection and refresh the page.'); return; }
  const timer = setTimeout(() => { if (!D && !none) flag('The campaign has not loaded yet. Check your connection and refresh the page.'); }, 10000);
  store.watchUser(userChanged);

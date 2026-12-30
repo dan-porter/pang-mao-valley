@@ -76,6 +76,8 @@ nav a[aria-current=page]{background:var(--g);color:#021208}
   .key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
   .detail{border:1px solid var(--line);background:var(--panel);padding:16px;display:grid;gap:10px;box-shadow:0 0 14px rgba(77,255,124,.07)}
   .detail h2{font-size:2.4rem;line-height:1}
+  #assess{border-color:var(--g);margin-bottom:16px}#assess p{margin:0;max-width:75ch}#assess .al{font:400 1.7rem/1.15 var(--display)}
+  .az{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}.az h3{font-size:1.6rem}
   .tug{position:relative;height:30px;background:var(--field);border:1px solid var(--line);overflow:hidden}
   .tug i{position:absolute;top:0;bottom:0;width:0;transition:width .6s}
   .tug .fl{right:50%;background:var(--L)}.tug .fr{left:50%;background:var(--T)}
@@ -94,6 +96,7 @@ nav a[aria-current=page]{background:var(--g);color:#021208}
   .side h3{font-size:1.6rem;margin-bottom:4px}
 
   </style>
+  <div class="detail" id="assess" hidden></div>
   <div class="bal"><div><strong class="l">Loyalist</strong><small id="bLs"></small></div>
    <div class="tug" id="bt"><i class="fl"></i><i class="fr"></i><b></b></div>
    <div class="t-r"><strong class="t">Traitor</strong><small id="bTs"></small></div></div>
